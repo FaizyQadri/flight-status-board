@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { AppText } from '@/shared/components/AppText';
-import { duration, pulseAnimation } from '@/shared/theme/motion';
+import { backgroundTransition, pulseAnimation } from '@/shared/theme/motion';
 import { radius, spacing } from '@/shared/theme/tokens';
 import { useTheme } from '@/shared/theme/useTheme';
 
@@ -20,7 +20,7 @@ export function FlightStatusBadge({ status }: FlightStatusBadgeProps) {
   return (
     <Animated.View
       testID="flight-status-badge"
-      style={[styles.badge, { backgroundColor: background }]}
+      style={[styles.badge, backgroundTransition, { backgroundColor: background }]}
     >
       <Animated.View
         style={[styles.dot, { backgroundColor: foreground }, isPulsing && pulseAnimation]}
@@ -40,8 +40,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
-    transitionProperty: 'backgroundColor',
-    transitionDuration: duration.normal,
   },
   dot: { width: 7, height: 7, borderRadius: radius.pill },
   label: { fontWeight: '700' },

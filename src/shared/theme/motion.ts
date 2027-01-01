@@ -7,6 +7,11 @@ export const springs = {
   pop: { damping: 8, stiffness: 300 },
 } as const;
 
+export const backgroundTransition = {
+  transitionProperty: 'backgroundColor',
+  transitionDuration: duration.normal,
+} as const;
+
 const pulseKeyframes: CSSAnimationKeyframes = {
   '0%': { opacity: 1 },
   '50%': { opacity: 0.35 },
