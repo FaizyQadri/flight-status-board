@@ -31,6 +31,11 @@ const EXPECTATIONS: Record<FlightStatus, Expectation> = {
     light: { text: '#124A97', background: '#DCE9FF' },
     dark: { text: '#A9CCFF', background: '#173D70' },
   },
+  departed: {
+    label: 'Departed',
+    light: { text: '#5B4A8A', background: '#E9E4F7' },
+    dark: { text: '#CDBFF5', background: '#382E57' },
+  },
   landed: {
     label: 'Landed',
     light: { text: '#46546A', background: '#E5EAF1' },

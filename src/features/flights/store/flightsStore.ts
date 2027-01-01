@@ -5,6 +5,7 @@ import { STALE_AFTER_MS } from '@/shared/config/constants';
 import { fetchFlights } from '../api/fetchFlights';
 import { getErrorMessage } from '../api/flightsApiError';
 import type { Flight } from '../types';
+import { withDepartedStatus } from '../utils/boardFlights';
 import { readFlightsCache, writeFlightsCache } from './flightsCache';
 
 export interface FlightsState {
@@ -24,8 +25,10 @@ export const createFlightsStore = () => {
     const runRefresh = async (): Promise<void> => {
       set({ isRefreshing: true });
       try {
-        const flights = await fetchFlights();
         const lastUpdated = Date.now();
+        const flights = (await fetchFlights()).map((flight) =>
+          withDepartedStatus(flight, lastUpdated),
+        );
         set({ flights, lastUpdated, error: null, isRefreshing: false });
         await writeFlightsCache({ flights, lastUpdated });
       } catch (error) {
@@ -35,7 +38,13 @@ export const createFlightsStore = () => {
 
     const runInitialization = async (): Promise<void> => {
       const snapshot = await readFlightsCache();
-      if (snapshot && get().lastUpdated === null) set(snapshot);
+      if (snapshot && get().lastUpdated === null) {
+        const now = Date.now();
+        set({
+          ...snapshot,
+          flights: snapshot.flights.map((flight) => withDepartedStatus(flight, now)),
+        });
+      }
       await get().refresh();
     };
 

@@ -10,6 +10,7 @@ import { MIN_TOUCH_SIZE, spacing } from '@/shared/theme/tokens';
 import { formatAirportDate, formatAirportTime } from '@/shared/utils/time';
 
 import type { Flight } from '../types';
+import { getFlightKey } from '../utils/boardFlights';
 import { getFlightAccessibilityLabel } from '../utils/flightLabels';
 import { FlightFact } from './FlightFact';
 import { FlightRoute } from './FlightRoute';
@@ -38,13 +39,20 @@ export const FlightCard = memo(function FlightCard({ flight }: { flight: Flight 
                 value={formatAirportDate(flight.scheduledTime)}
                 isProminent
               />
+              {flight.status === 'delayed' && flight.estimatedTime ? (
+                <FlightFact
+                  label="Estimated"
+                  value={formatAirportTime(flight.estimatedTime)}
+                  isProminent
+                />
+              ) : null}
               <FlightFact label="Gate" value={flight.gate || 'TBA'} isProminent />
             </View>
           </Card>
         </PressableScale>
       </Link>
       <View style={styles.watch}>
-        <WatchButton flightId={flight.id} />
+        <WatchButton flightKey={getFlightKey(flight)} flightId={flight.id} />
       </View>
     </View>
   );

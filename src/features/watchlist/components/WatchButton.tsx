@@ -15,9 +15,9 @@ import { useTheme } from '@/shared/theme/useTheme';
 
 import { useIsWatched, useWatchlistStore } from '../store/watchlistStore';
 
-export function WatchButton({ flightId }: { flightId: string }) {
+export function WatchButton({ flightKey, flightId }: { flightKey: string; flightId: string }) {
   const theme = useTheme();
-  const isWatched = useIsWatched(flightId);
+  const isWatched = useIsWatched(flightKey);
   const toggle = useWatchlistStore((state) => state.toggle);
   const starScale = useSharedValue(1);
   const starStyle = useAnimatedStyle(() => ({ transform: [{ scale: starScale.get() }] }));
@@ -28,7 +28,7 @@ export function WatchButton({ flightId }: { flightId: string }) {
         withSequence(withTiming(1.35, { duration: duration.fast }), withSpring(1, springs.pop)),
       );
     }
-    toggle(flightId);
+    toggle(flightKey);
   };
 
   return (

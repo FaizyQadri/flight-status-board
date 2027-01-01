@@ -5,6 +5,8 @@ import { Card } from '@/shared/components/Card';
 import { spacing } from '@/shared/theme/tokens';
 import { useTheme } from '@/shared/theme/useTheme';
 
+import { getFlightIdFromKey } from '@/features/flights/utils/boardFlights';
+
 import { WatchButton } from './WatchButton';
 
 export function UnavailableFlights({ flightIds }: { flightIds: readonly string[] }) {
@@ -16,15 +18,15 @@ export function UnavailableFlights({ flightIds }: { flightIds: readonly string[]
       <AppText variant="heading" accessibilityRole="header">
         Not on the current board
       </AppText>
-      {flightIds.map((flightId) => (
-        <View key={flightId} style={styles.row}>
+      {flightIds.map((flightKey) => (
+        <View key={flightKey} style={styles.row}>
           <View style={styles.text}>
-            <AppText variant="number">{flightId}</AppText>
+            <AppText variant="number">{getFlightIdFromKey(flightKey)}</AppText>
             <AppText variant="caption" color={textMuted}>
               No live status available
             </AppText>
           </View>
-          <WatchButton flightId={flightId} />
+          <WatchButton flightKey={flightKey} flightId={getFlightIdFromKey(flightKey)} />
         </View>
       ))}
     </Card>

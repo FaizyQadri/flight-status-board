@@ -6,7 +6,7 @@ import { MINUTE_MS } from '@/shared/utils/time';
 import { createFlight } from '../../helpers/createFlight';
 
 const preferences: NotificationPreferences = { ...DEFAULT_PREFERENCES, enabled: true };
-const watchedIds = ['FZ101'];
+const watchedIds = ['FZ101@2025-09-01'];
 const before = createFlight();
 
 describe('getFlightAlerts', () => {
@@ -65,6 +65,37 @@ describe('getFlightReminders', () => {
         body: 'Scheduled for 12:30 to Colombo at gate B12.',
       },
     ]);
+  });
+
+  it('counts a delayed reminder back from the estimated time', () => {
+    const delayed = createFlight({
+      status: 'delayed',
+      estimatedTime: new Date(departure + 45 * MINUTE_MS).toISOString(),
+    });
+    // 30 minutes before the original departure: the old reminder would
+    // already have fired, the estimated one is still ahead.
+    const reminders = getFlightReminders({
+      flights: [delayed],
+      watchedIds,
+      preferences,
+      now: departure - 30 * MINUTE_MS,
+    });
+    expect(reminders).toEqual([
+      {
+        flightId: 'FZ101',
+        fireAt: departure - 15 * MINUTE_MS,
+        title: 'FZ101 departs in 60 minutes',
+        body: 'Estimated for 13:15 to Colombo at gate B12.',
+      },
+    ]);
+  });
+
+  it('does not remind for a departed flight or another day', () => {
+    const departed = [createFlight({ status: 'departed' })];
+    expect(getFlightReminders({ flights: departed, watchedIds, preferences, now })).toEqual([]);
+    expect(
+      getFlightReminders({ flights: [before], watchedIds: ['FZ101@2025-09-02'], preferences, now }),
+    ).toEqual([]);
   });
 
   it('skips cancelled flights, past reminders and disabled reminders', () => {

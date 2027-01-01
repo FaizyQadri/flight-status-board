@@ -11,7 +11,7 @@ const isFlightStatus = (value: unknown): value is FlightStatus =>
 
 const parseFlight = (value: unknown): Flight | null => {
   if (!isRecord(value)) return null;
-  const { id, origin, destination, status, gate, scheduledTime } = value;
+  const { id, origin, destination, status, gate, scheduledTime, estimatedTime } = value;
 
   if (!isNonEmptyString(id) || !isNonEmptyString(origin) || !isNonEmptyString(destination)) {
     return null;
@@ -26,6 +26,9 @@ const parseFlight = (value: unknown): Flight | null => {
     status,
     gate: isNonEmptyString(gate) ? gate.trim().toUpperCase() : '',
     scheduledTime: new Date(scheduledTime).toISOString(),
+    ...(isNonEmptyString(estimatedTime) && !Number.isNaN(Date.parse(estimatedTime))
+      ? { estimatedTime: new Date(estimatedTime).toISOString() }
+      : undefined),
   };
 };
 

@@ -8,6 +8,7 @@ import { fetchFlights } from '@/features/flights/api/fetchFlights';
 import { FlightsApiError } from '@/features/flights/api/flightsApiError';
 import { useFlightsStore } from '@/features/flights/store/flightsStore';
 import type { Flight } from '@/features/flights/types';
+import { getFlightKey } from '@/features/flights/utils/boardFlights';
 import {
   DEFAULT_PREFERENCES,
   usePreferencesStore,
@@ -144,7 +145,7 @@ describe('app', () => {
   it('saves a flight from the board and lists it in My Flights', async () => {
     await openApp();
     await user.press(screen.getByRole('button', { name: 'Add FZ111 to My Flights' }));
-    expect(useWatchlistStore.getState().watchedIds).toEqual(['FZ111']);
+    expect(useWatchlistStore.getState().watchedIds).toEqual([getFlightKey(karachi)]);
 
     await openApp('/my-flights');
     expect(screen.getByText('1 flight saved')).toBeOnTheScreen();
@@ -180,13 +181,17 @@ describe('app', () => {
     expect(screen.getByText(`Seat ${first?.id}`)).toBeOnTheScreen();
     expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({});
     await user.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({ FZ101: first?.id });
+    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({
+      [getFlightKey(colombo)]: first?.id,
+    });
     expect(screen.queryByText('Not chosen')).not.toBeOnTheScreen();
 
     await user.press(screen.getByTestId(`seat-${second?.id}`));
     expect(screen.getByText(`Change ${first?.id} to ${second?.id}`)).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({ FZ101: second?.id });
+    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({
+      [getFlightKey(colombo)]: second?.id,
+    });
 
     await user.press(screen.getByTestId(`seat-${second?.id}`));
     await user.press(screen.getByRole('button', { name: 'Remove' }));
@@ -196,13 +201,17 @@ describe('app', () => {
 
   it('keeps the saved seat when a new choice is cancelled', async () => {
     const [saved, other] = buildSeatMap('FZ101').filter(({ isOccupied }) => !isOccupied);
-    useSeatSelectionStore.setState({ seatIdByFlight: { FZ101: saved?.id ?? '' } });
+    useSeatSelectionStore.setState({
+      seatIdByFlight: { [getFlightKey(colombo)]: saved?.id ?? '' },
+    });
     await openApp('/flight/FZ101');
 
     await user.press(screen.getByTestId(`seat-${other?.id}`));
     await user.press(screen.getByRole('button', { name: 'Cancel selection' }));
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeOnTheScreen();
-    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({ FZ101: saved?.id });
+    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({
+      [getFlightKey(colombo)]: saved?.id,
+    });
   });
 
   it('does not offer occupied seats', async () => {
@@ -212,15 +221,18 @@ describe('app', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeOnTheScreen();
   });
 
-  it.each(['cancelled', 'landed'] as const)('closes seat selection when %s', async (status) => {
-    useFlightsStore.setState({ flights: [{ ...colombo, status }] });
-    mockFetch.mockResolvedValue([{ ...colombo, status }]);
-    await openApp('/flight/FZ101');
+  it.each(['cancelled', 'departed', 'landed'] as const)(
+    'closes seat selection when %s',
+    async (status) => {
+      useFlightsStore.setState({ flights: [{ ...colombo, status }] });
+      mockFetch.mockResolvedValue([{ ...colombo, status }]);
+      await openApp('/flight/FZ101');
 
-    expect(screen.getByText('Seat selection is closed')).toBeOnTheScreen();
-    expect(screen.queryByText('Choose your seat')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Not chosen')).not.toBeOnTheScreen();
-  });
+      expect(screen.getByText('Seat selection is closed')).toBeOnTheScreen();
+      expect(screen.queryByText('Choose your seat')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Not chosen')).not.toBeOnTheScreen();
+    },
+  );
 
   it('closes an open seat choice when the flight is cancelled', async () => {
     const seat = buildSeatMap('FZ101').find(({ isOccupied }) => !isOccupied);

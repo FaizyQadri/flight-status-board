@@ -35,6 +35,9 @@ export function FlightSummary({ flight, terminalName, seatLabel }: FlightSummary
       value: formatAirportTime(flight.scheduledTime),
       isStruckThrough: flight.status === 'cancelled',
     },
+    ...(flight.status === 'delayed' && flight.estimatedTime
+      ? [{ label: 'Estimated', value: formatAirportTime(flight.estimatedTime) }]
+      : []),
     { label: 'Date', value: formatAirportDate(flight.scheduledTime) },
     { label: 'Gate', value: flight.gate || 'TBA' },
     { label: 'Terminal', value: terminalName?.replace('Terminal ', '') ?? 'TBA' },

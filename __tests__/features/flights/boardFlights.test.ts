@@ -1,4 +1,11 @@
-import { matchesQuery, selectBoard, sortForBoard } from '@/features/flights/utils/boardFlights';
+import {
+  getFlightKey,
+  matchesQuery,
+  selectBoard,
+  sortForBoard,
+  withDepartedStatus,
+} from '@/features/flights/utils/boardFlights';
+import { MINUTE_MS } from '@/shared/utils/time';
 
 import { createFlight } from '../../helpers/createFlight';
 
@@ -50,6 +57,7 @@ describe('selectBoard', () => {
       delayed: 1,
       cancelled: 0,
       boarding: 0,
+      departed: 0,
       landed: 0,
     });
   });
@@ -64,5 +72,45 @@ describe('sortForBoard', () => {
       NOW,
     );
     expect(sorted.map(({ id }) => id)).toEqual(['RECENT', 'LATER', 'OLD', 'OLDEST']);
+  });
+});
+
+describe('withDepartedStatus', () => {
+  const scheduledAt = Date.parse(colombo.scheduledTime);
+
+  it.each(['on_time', 'boarding'] as const)(
+    'marks a %s departure as departed once its time has passed',
+    (status) => {
+      const flight = { ...colombo, status };
+      expect(withDepartedStatus(flight, scheduledAt - MINUTE_MS).status).toBe(status);
+      expect(withDepartedStatus(flight, scheduledAt).status).toBe('departed');
+      expect(withDepartedStatus(flight, scheduledAt + 30 * MINUTE_MS).status).toBe('departed');
+    },
+  );
+
+  it('waits for the estimated time of a delayed departure', () => {
+    const delayed = {
+      ...colombo,
+      status: 'delayed' as const,
+      estimatedTime: new Date(scheduledAt + 45 * MINUTE_MS).toISOString(),
+    };
+    expect(withDepartedStatus(delayed, scheduledAt + 30 * MINUTE_MS).status).toBe('delayed');
+    expect(withDepartedStatus(delayed, scheduledAt + 45 * MINUTE_MS).status).toBe('departed');
+  });
+
+  it('leaves cancelled, landed and arrival flights alone', () => {
+    const after = scheduledAt + 30 * MINUTE_MS;
+    expect(withDepartedStatus({ ...colombo, status: 'cancelled' }, after).status).toBe('cancelled');
+    expect(withDepartedStatus({ ...colombo, status: 'landed' }, after).status).toBe('landed');
+    expect(withDepartedStatus(fromKarachi, after).status).toBe('on_time');
+  });
+});
+
+describe('getFlightKey', () => {
+  it('scopes a saved flight to its Dubai-local date', () => {
+    expect(getFlightKey(colombo)).toBe('FZ101@2025-09-01');
+    const nextDay = { ...colombo, scheduledTime: '2025-09-02T08:30:00.000Z' };
+    expect(getFlightKey(nextDay)).toBe('FZ101@2025-09-02');
+    expect(getFlightKey(nextDay)).not.toBe(getFlightKey(colombo));
   });
 });

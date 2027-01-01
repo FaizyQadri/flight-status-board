@@ -77,7 +77,7 @@ The `flightapp://` scheme belongs to the installed app, so it does not work insi
 
 The brief offers a mock API or a local sample file. The mock endpoint returned a 404 page during development, so the app uses [`sample.json`](src/features/flights/data/sample.json) by default. It follows the exact shape given in the brief and contains 48 flights.
 
-Fixed 2025 dates would leave the board permanently in the past. The sample source therefore keeps each flight's time of day, moves it to the current day and derives status changes from the clock: boarding opens, delays and cancellations are announced, gates change and arrivals land. The result depends only on the flight and the time, so it is repeatable and testable.
+Fixed 2025 dates would leave the board permanently in the past. The sample source therefore keeps each flight's time of day, moves it to the current day and derives status changes from the clock: boarding opens, delays and cancellations are announced, gates change, departures leave (shown as Departed, with seat selection closed) and arrivals land. A delayed flight also carries its new estimated time, which is what reminders count back from. The result depends only on the flight and the time, so it is repeatable and testable.
 
 To use a real endpoint that returns the same shape, copy `.env.example` to `.env`, set the URL and restart Expo:
 
@@ -143,12 +143,12 @@ Components read colours from `useTheme`, so both themes come from one typed pale
 
 ### Persistence
 
-| Data                     | When the app restarts                                                   |
-| ------------------------ | ----------------------------------------------------------------------- |
-| Watch list               | Restored; only flight numbers are stored, so status is never duplicated |
-| Notification preferences | Restored and merged with defaults                                       |
-| Saved seats              | Restored, one per flight                                                |
-| Last flight response     | Shown immediately with its time, then refreshed                         |
+| Data                     | When the app restarts                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| Watch list               | Restored; stored per dated flight (number + date), so it does not carry to the next day |
+| Notification preferences | Restored and merged with defaults                                                       |
+| Saved seats              | Restored, one per dated flight, so a seat does not carry to the next day                |
+| Last flight response     | Shown immediately with its time, then refreshed                                         |
 
 Stored data is versioned and validated before use, so a corrupt entry cannot crash the app. A failed read does not overwrite what is on the device, and a failed write is reported to the user.
 
@@ -158,11 +158,11 @@ Auto-refresh, pull-to-refresh and the refresh button share one in-flight request
 
 ### Notifications
 
-The app compares each refresh with the previous one and sends local notifications only for watched flights and enabled categories. On iOS and Android it also schedules reminders before the scheduled time. Permission is requested when the user turns notifications on, not at launch.
+The app compares each refresh with the previous one and sends local notifications only for watched flights and enabled categories. On iOS and Android it also schedules reminders before the flight time, using the estimated time once a delay is known. On web, alerts pause while the tab is hidden, because refreshes only run while the tab is visible; they resume when you return to the tab. Permission is requested when the user turns notifications on, not at launch.
 
 ## Known limits
 
 - Status alerts are sent only while the app is running, because detecting a change needs a refresh. Alerts for a closed app would need a push server. Scheduled reminders still arrive on iOS and Android.
 - The seat map and airport map are illustrative. The data has no seat or map information.
-- The brief has no "departed" status, so a flight that has left keeps its last status until it drops off the board.
+- A departure is shown as Departed once its scheduled (or estimated, if delayed) time has passed, even if a data source still reports it as on time or delayed.
 - Times are shown in Dubai time (GMT+4) on every device.

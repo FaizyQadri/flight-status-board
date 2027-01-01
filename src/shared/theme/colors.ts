@@ -47,6 +47,7 @@ export const lightColors: ThemeColors = {
     delayed: { foreground: '#7A4300', background: '#FFEFD1' },
     cancelled: { foreground: '#A31919', background: '#FDE3E1' },
     boarding: { foreground: '#124A97', background: '#DCE9FF' },
+    departed: { foreground: '#5B4A8A', background: '#E9E4F7' },
     landed: { foreground: '#46546A', background: '#E5EAF1' },
   },
 };
@@ -73,6 +74,7 @@ export const darkColors: ThemeColors = {
     delayed: { foreground: '#FFD08A', background: '#46300D' },
     cancelled: { foreground: '#FFB1AB', background: '#4F1C1C' },
     boarding: { foreground: '#A9CCFF', background: '#173D70' },
+    departed: { foreground: '#CDBFF5', background: '#382E57' },
     landed: { foreground: '#C3CFDD', background: '#2C3E52' },
   },
 };

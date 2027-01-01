@@ -14,5 +14,8 @@ export const getActiveTerminalFlights = (
 ): Flight[] =>
   flights.filter(
     ({ gate, status }) =>
-      status !== 'landed' && status !== 'cancelled' && getTerminalForGate(gate)?.id === terminalId,
+      status !== 'landed' &&
+      status !== 'departed' &&
+      status !== 'cancelled' &&
+      getTerminalForGate(gate)?.id === terminalId,
   );

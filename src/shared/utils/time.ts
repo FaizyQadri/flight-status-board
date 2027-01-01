@@ -23,6 +23,11 @@ export const formatAirportDate = (time: string | number): string => {
   return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 };
 
+export const formatAirportDateKey = (time: string | number): string => {
+  const date = toHomeAirportDate(new Date(time).getTime());
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+};
+
 export const formatDuration = (milliseconds: number): string => {
   const totalMinutes = Math.floor(Math.abs(milliseconds) / MINUTE_MS);
   const hours = Math.floor(totalMinutes / 60);

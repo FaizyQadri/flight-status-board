@@ -9,6 +9,7 @@ import { RefreshButton } from '@/features/flights/components/RefreshButton';
 import { StaleNotice } from '@/features/flights/components/StaleNotice';
 import { useLastUpdatedLabel } from '@/features/flights/hooks/useLastUpdatedLabel';
 import { selectFlightsView, useFlightsStore } from '@/features/flights/store/flightsStore';
+import { getFlightKey } from '@/features/flights/utils/boardFlights';
 import { SeatActionBar } from '@/features/seat-map/components/SeatActionBar';
 import { SeatMap } from '@/features/seat-map/components/SeatMap';
 import { SeatsClosedCard } from '@/features/seat-map/components/SeatsClosedCard';
@@ -36,9 +37,10 @@ export default function FlightDetailScreen() {
   const updatedLabel = useLastUpdatedLabel();
   const view = useFlightsStore(selectFlightsView);
   const flight = useFlightsStore((state) => state.flights.find(({ id }) => id === flightNo));
-  const isWatched = useIsWatched(flightNo);
+  const flightKey = flight ? getFlightKey(flight) : flightNo;
+  const isWatched = useIsWatched(flightKey);
   const toggle = useWatchlistStore((state) => state.toggle);
-  const selection = useSeatSelection(flightNo);
+  const selection = useSeatSelection(flightNo, flightKey);
   const seatsClosedReason = flight ? getSeatsClosedReason(flight.status) : null;
 
   const renderContent = () => {
@@ -70,7 +72,7 @@ export default function FlightDetailScreen() {
             icon="star"
             isIconFilled={isWatched}
             variant={isWatched ? 'secondary' : 'primary'}
-            onPress={() => toggle(flight.id)}
+            onPress={() => toggle(flightKey)}
           />
           {terminal && (
             <Button

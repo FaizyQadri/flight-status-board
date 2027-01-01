@@ -4,7 +4,7 @@ export const REMINDER_LEAD_OPTIONS = [0, 30, 60, 120] as const;
 
 export type ReminderLeadMinutes = (typeof REMINDER_LEAD_OPTIONS)[number];
 
-export type AlertType = Exclude<FlightStatus, 'on_time'> | 'gate_change';
+export type AlertType = Exclude<FlightStatus, 'on_time' | 'departed'> | 'gate_change';
 
 export interface NotificationPreferences {
   enabled: boolean;

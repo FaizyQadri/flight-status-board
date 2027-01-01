@@ -7,7 +7,7 @@ import { FlightsErrorState } from '@/features/flights/components/FlightsErrorSta
 import { RefreshButton } from '@/features/flights/components/RefreshButton';
 import { StaleNotice } from '@/features/flights/components/StaleNotice';
 import { selectFlightsView, useFlightsStore } from '@/features/flights/store/flightsStore';
-import { sortForBoard } from '@/features/flights/utils/boardFlights';
+import { getFlightKey, sortForBoard } from '@/features/flights/utils/boardFlights';
 import { UnavailableFlights } from '@/features/watchlist/components/UnavailableFlights';
 import { useWatchlistStore } from '@/features/watchlist/store/watchlistStore';
 import { SaveFailedNotice } from '@/shared/components/SaveFailedNotice';
@@ -28,14 +28,14 @@ export default function MyFlightsScreen() {
   const watchedFlights = useMemo(
     () =>
       sortForBoard(
-        flights.filter((flight) => watchedIds.includes(flight.id)),
+        flights.filter((flight) => watchedIds.includes(getFlightKey(flight))),
         lastUpdated ?? 0,
       ),
     [flights, watchedIds, lastUpdated],
   );
   const missingIds = useMemo(() => {
-    const availableIds = new Set(flights.map((flight) => flight.id));
-    return watchedIds.filter((id) => !availableIds.has(id));
+    const availableKeys = new Set(flights.map(getFlightKey));
+    return watchedIds.filter((key) => !availableKeys.has(key));
   }, [flights, watchedIds]);
 
   const isEmpty = hydration === 'ready' && watchedIds.length === 0;

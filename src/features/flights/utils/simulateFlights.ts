@@ -33,7 +33,8 @@ const projectStatus = (flight: Flight, scheduled: number, now: number): FlightSt
 
   const landing = expected + getFlightMinutes(flight.destination) * MINUTE_MS;
   if (now >= landing) return 'landed';
-  if (now < expected && now >= expected - BOARDING_LEAD_MS) return 'boarding';
+  if (now >= expected) return 'departed';
+  if (now >= expected - BOARDING_LEAD_MS) return 'boarding';
   return waitingStatus;
 };
 
@@ -47,10 +48,15 @@ const projectGate = (flight: Flight, scheduled: number, now: number): string => 
 
 export const simulateFlight = (flight: Flight, now: number): Flight => {
   const scheduled = projectScheduledTime(flight.scheduledTime, now);
+  const status = projectStatus(flight, scheduled, now);
+  const isDelayKnown =
+    flight.status === 'delayed' && now >= scheduled - DELAY_NOTICE_MS && status !== 'cancelled';
+  const { estimatedTime: _staleEstimate, ...rest } = flight;
   return {
-    ...flight,
-    status: projectStatus(flight, scheduled, now),
+    ...rest,
+    status,
     gate: projectGate(flight, scheduled, now),
     scheduledTime: new Date(scheduled).toISOString(),
+    ...(isDelayKnown ? { estimatedTime: new Date(scheduled + DELAY_MS).toISOString() } : undefined),
   };
 };

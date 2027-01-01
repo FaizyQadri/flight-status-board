@@ -14,7 +14,7 @@ import { createFlight } from '../../helpers/createFlight';
 jest.mock('@/features/flights/api/fetchFlights');
 
 const mockFetch = jest.mocked(fetchFlights);
-const flights = [createFlight()];
+const flights = [createFlight({ scheduledTime: new Date(Date.now() + 7_200_000).toISOString() })];
 
 describe('flightsStore', () => {
   beforeEach(async () => {

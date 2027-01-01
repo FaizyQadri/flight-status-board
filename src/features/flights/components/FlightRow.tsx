@@ -20,7 +20,11 @@ export function FlightRow({ flight }: { flight: Flight }) {
         <View style={styles.text}>
           <AppText variant="label">{flight.id}</AppText>
           <AppText variant="caption" color={textMuted}>
-            {`${flight.origin} to ${flight.destination} · Gate ${flight.gate}`}
+            {`${flight.origin} to ${flight.destination} · Gate ${flight.gate}${
+              flight.status === 'delayed' && flight.estimatedTime
+                ? ` · Est ${formatAirportTime(flight.estimatedTime)}`
+                : ''
+            }`}
           </AppText>
         </View>
         <FlightStatusBadge status={flight.status} />

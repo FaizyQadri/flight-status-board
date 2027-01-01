@@ -13,9 +13,12 @@ export interface SeatSelection {
   remove: () => void;
 }
 
-export const useSeatSelection = (flightId: string): SeatSelection => {
+export const useSeatSelection = (
+  flightId: string,
+  storageKey: string = flightId,
+): SeatSelection => {
   const seats = useMemo(() => buildSeatMap(flightId), [flightId]);
-  const savedId = useSeatSelectionStore((state) => state.seatIdByFlight[flightId]);
+  const savedId = useSeatSelectionStore((state) => state.seatIdByFlight[storageKey]);
   const saveSeat = useSeatSelectionStore((state) => state.saveSeat);
   const removeSeat = useSeatSelectionStore((state) => state.removeSeat);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -31,11 +34,11 @@ export const useSeatSelection = (flightId: string): SeatSelection => {
     toggle: (seat) => setActiveId((current) => (current === seat.id ? null : seat.id)),
     dismiss,
     save: () => {
-      if (activeId) saveSeat(flightId, activeId);
+      if (activeId) saveSeat(storageKey, activeId);
       dismiss();
     },
     remove: () => {
-      removeSeat(flightId);
+      removeSeat(storageKey);
       dismiss();
     },
   };

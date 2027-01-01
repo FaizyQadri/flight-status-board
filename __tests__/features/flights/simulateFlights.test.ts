@@ -26,8 +26,8 @@ describe('simulateFlight', () => {
     [-60, 'on_time'],
     [-40, 'boarding'],
     [-1, 'boarding'],
-    [0, 'on_time'],
-    [264, 'on_time'],
+    [0, 'departed'],
+    [264, 'departed'],
     [265, 'landed'],
   ])('moves an on-time departure through its phases at %i minutes', (minutes, status) =>
     expect(statusAt(createFlight(), minutes)).toBe(status),
@@ -38,7 +38,9 @@ describe('simulateFlight', () => {
     [-180, 'delayed'],
     [0, 'delayed'],
     [5, 'boarding'],
-    [45, 'delayed'],
+    [44, 'boarding'],
+    [45, 'departed'],
+    [120, 'departed'],
     [310, 'landed'],
   ])('announces and applies a delay at %i minutes', (minutes, status) =>
     expect(statusAt(createFlight({ status: 'delayed' }), minutes)).toBe(status),
@@ -51,6 +53,15 @@ describe('simulateFlight', () => {
   ])('announces a cancellation at %i minutes', (minutes, status) =>
     expect(statusAt(createFlight({ status: 'cancelled' }), minutes)).toBe(status),
   );
+
+  it('carries the estimated time once a delay is announced', () => {
+    const delayed = createFlight({ status: 'delayed' });
+    const before = simulateFlight(delayed, SCHEDULED - 181 * MINUTE_MS);
+    const announced = simulateFlight(delayed, SCHEDULED - 60 * MINUTE_MS);
+    expect(before.estimatedTime).toBeUndefined();
+    expect(announced.estimatedTime).toBe(new Date(SCHEDULED + 45 * MINUTE_MS).toISOString());
+    expect(simulateFlight(createFlight(), SCHEDULED).estimatedTime).toBeUndefined();
+  });
 
   it.each([
     [-10, 'on_time'],

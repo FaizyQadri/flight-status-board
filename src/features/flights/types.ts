@@ -1,4 +1,11 @@
-export const FLIGHT_STATUSES = ['on_time', 'delayed', 'cancelled', 'boarding', 'landed'] as const;
+export const FLIGHT_STATUSES = [
+  'on_time',
+  'delayed',
+  'cancelled',
+  'boarding',
+  'departed',
+  'landed',
+] as const;
 
 export type FlightStatus = (typeof FLIGHT_STATUSES)[number];
 
@@ -9,6 +16,8 @@ export interface Flight {
   status: FlightStatus;
   gate: string;
   scheduledTime: string;
+  /** Revised departure/arrival time, present once a delay is known. */
+  estimatedTime?: string;
 }
 
 export type BoardDirection = 'departures' | 'arrivals';

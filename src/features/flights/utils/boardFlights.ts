@@ -1,11 +1,35 @@
 import { HOME_AIRPORT } from '@/shared/config/constants';
-import { HOUR_MS } from '@/shared/utils/time';
+import { formatAirportDateKey, HOUR_MS } from '@/shared/utils/time';
 
 import { findAirport } from '../data/airports';
 import { FLIGHT_STATUSES, type BoardDirection, type Flight, type StatusFilter } from '../types';
 
 export const getDirection = (flight: Flight): BoardDirection =>
   flight.destination === HOME_AIRPORT ? 'arrivals' : 'departures';
+
+export const getEffectiveTime = (flight: Flight): string =>
+  flight.estimatedTime ?? flight.scheduledTime;
+
+/**
+ * Identity of one dated flight instance, e.g. "FZ101@2026-03-10" in Dubai
+ * local time. Saved flights and seats are keyed by this so they do not carry
+ * over to the same flight number on the next day.
+ */
+export const getFlightKey = (flight: Flight): string =>
+  `${flight.id}@${formatAirportDateKey(flight.scheduledTime)}`;
+
+export const getFlightIdFromKey = (key: string): string => key.split('@')[0] ?? key;
+
+/**
+ * A departure whose (estimated) time has passed has left, whatever stale
+ * status the source last reported. Arrivals keep their reported status.
+ */
+export const withDepartedStatus = (flight: Flight, now: number): Flight => {
+  const isWaiting =
+    flight.status === 'on_time' || flight.status === 'delayed' || flight.status === 'boarding';
+  if (!isWaiting || getDirection(flight) !== 'departures') return flight;
+  return Date.parse(getEffectiveTime(flight)) <= now ? { ...flight, status: 'departed' } : flight;
+};
 
 export const getRemoteAirportCode = (flight: Flight): string =>
   getDirection(flight) === 'arrivals' ? flight.origin : flight.destination;
