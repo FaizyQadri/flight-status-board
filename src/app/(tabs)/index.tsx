@@ -11,11 +11,13 @@ import { useLastUpdatedLabel } from '@/features/flights/hooks/useLastUpdatedLabe
 import { selectFlightsView, useFlightsStore } from '@/features/flights/store/flightsStore';
 import type { BoardDirection, StatusFilter } from '@/features/flights/types';
 import { selectBoard } from '@/features/flights/utils/boardFlights';
+import { SaveFailedNotice } from '@/shared/components/SaveFailedNotice';
 import { Screen } from '@/shared/components/Screen';
 import { SegmentedControl } from '@/shared/components/SegmentedControl';
 import { StateView } from '@/shared/components/StateView';
 import { MAX_CONTENT_WIDTH } from '@/shared/config/constants';
 import { useIsWideLayout } from '@/shared/hooks/useIsWideLayout';
+import { STORAGE_KEYS } from '@/shared/storage/storageKeys';
 import { spacing } from '@/shared/theme/tokens';
 
 const DIRECTIONS = [
@@ -103,6 +105,7 @@ export default function BoardScreen() {
           counts={view === 'ready' ? board.counts : undefined}
           onChange={setStatus}
         />
+        <SaveFailedNotice storageKeys={[STORAGE_KEYS.watchlist]} />
         <StaleNotice />
       </View>
       {view === 'error' ? (

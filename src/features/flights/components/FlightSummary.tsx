@@ -18,10 +18,10 @@ import { FlightStatusBadge } from './FlightStatusBadge';
 interface FlightSummaryProps {
   flight: Flight;
   terminalName: string | undefined;
-  seatId: string | undefined;
+  seatLabel: string | undefined;
 }
 
-export function FlightSummary({ flight, terminalName, seatId }: FlightSummaryProps) {
+export function FlightSummary({ flight, terminalName, seatLabel }: FlightSummaryProps) {
   const { textMuted } = useTheme();
   const now = useNow(30 * SECOND_MS);
   const airportNames = [flight.origin, flight.destination]
@@ -38,7 +38,7 @@ export function FlightSummary({ flight, terminalName, seatId }: FlightSummaryPro
     { label: 'Date', value: formatAirportDate(flight.scheduledTime) },
     { label: 'Gate', value: flight.gate || 'TBA' },
     { label: 'Terminal', value: terminalName?.replace('Terminal ', '') ?? 'TBA' },
-    { label: 'Seat', value: seatId ?? 'Not chosen' },
+    ...(seatLabel ? [{ label: 'Seat', value: seatLabel }] : []),
   ];
 
   return (

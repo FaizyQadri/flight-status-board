@@ -11,7 +11,9 @@ import { useLastUpdatedLabel } from '@/features/flights/hooks/useLastUpdatedLabe
 import { selectFlightsView, useFlightsStore } from '@/features/flights/store/flightsStore';
 import { SeatActionBar } from '@/features/seat-map/components/SeatActionBar';
 import { SeatMap } from '@/features/seat-map/components/SeatMap';
+import { SeatsClosedCard } from '@/features/seat-map/components/SeatsClosedCard';
 import { useSeatSelection } from '@/features/seat-map/hooks/useSeatSelection';
+import { getSeatsClosedReason } from '@/features/seat-map/utils/seatAvailability';
 import { useIsWatched, useWatchlistStore } from '@/features/watchlist/store/watchlistStore';
 import { Button } from '@/shared/components/Button';
 import { HeaderButton } from '@/shared/components/HeaderButton';
@@ -21,6 +23,8 @@ import { StateView } from '@/shared/components/StateView';
 import { useIsWideLayout } from '@/shared/hooks/useIsWideLayout';
 import { STORAGE_KEYS } from '@/shared/storage/storageKeys';
 import { spacing } from '@/shared/theme/tokens';
+
+const SAVED_ON_THIS_SCREEN = [STORAGE_KEYS.watchlist, STORAGE_KEYS.seatSelection];
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -35,6 +39,7 @@ export default function FlightDetailScreen() {
   const isWatched = useIsWatched(flightNo);
   const toggle = useWatchlistStore((state) => state.toggle);
   const selection = useSeatSelection(flightNo);
+  const seatsClosedReason = flight ? getSeatsClosedReason(flight.status) : null;
 
   const renderContent = () => {
     if (view === 'loading') return <FlightCardSkeleton />;
@@ -58,7 +63,7 @@ export default function FlightDetailScreen() {
           <FlightSummary
             flight={flight}
             terminalName={terminal?.name}
-            seatId={selection.savedSeat?.id}
+            seatLabel={selection.savedSeat?.id ?? (seatsClosedReason ? undefined : 'Not chosen')}
           />
           <Button
             label={isWatched ? 'Remove from My Flights' : 'Add to My Flights'}
@@ -79,7 +84,11 @@ export default function FlightDetailScreen() {
           )}
         </View>
         <View style={[styles.column, isWide && styles.columnWide]}>
-          <SeatMap selection={selection} />
+          {seatsClosedReason ? (
+            <SeatsClosedCard reason={seatsClosedReason} />
+          ) : (
+            <SeatMap selection={selection} />
+          )}
         </View>
       </View>
     );
@@ -91,11 +100,11 @@ export default function FlightDetailScreen() {
       subtitle={updatedLabel}
       leading={<HeaderButton icon="back" label="Go back" onPress={goBack} />}
       trailing={<RefreshButton />}
-      footer={flight && <SeatActionBar selection={selection} />}
+      footer={flight && !seatsClosedReason && <SeatActionBar selection={selection} />}
       isScrollable
     >
       <StaleNotice />
-      <SaveFailedNotice storageKey={STORAGE_KEYS.seatSelection} />
+      <SaveFailedNotice storageKeys={SAVED_ON_THIS_SCREEN} />
       {renderContent()}
     </Screen>
   );

@@ -84,7 +84,7 @@ export default function MyFlightsScreen() {
       trailing={<RefreshButton />}
     >
       <View style={styles.notices}>
-        <SaveFailedNotice storageKey={STORAGE_KEYS.watchlist} />
+        <SaveFailedNotice storageKeys={[STORAGE_KEYS.watchlist]} />
         {!isEmpty && <StaleNotice />}
       </View>
       {renderContent()}

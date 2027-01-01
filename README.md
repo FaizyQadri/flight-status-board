@@ -33,7 +33,7 @@ A flight tracker for Dubai International, built with Expo and TypeScript. One co
 
 **Bonus**
 
-- SVG seat map: every free seat shows its number, and a bar names the chosen seat before it is saved, changed or removed
+- SVG seat map: every free seat shows its number, and a bar names the chosen seat before it is saved, changed or removed. Selection closes when a flight is cancelled or has landed
 - SVG airport map with terminal markers and the next flights for each terminal
 - Offline support: the last known status is cached and clearly marked as possibly out of date
 - Light and dark themes that follow the device, including while the app is open

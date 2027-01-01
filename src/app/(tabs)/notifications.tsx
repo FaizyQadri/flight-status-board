@@ -57,7 +57,7 @@ export default function NotificationsScreen() {
     }
     return (
       <>
-        <SaveFailedNotice storageKey={STORAGE_KEYS.notificationPreferences} />
+        <SaveFailedNotice storageKeys={[STORAGE_KEYS.notificationPreferences]} />
         <PermissionNotice
           permission={permission}
           isEnabled={isEnabled}

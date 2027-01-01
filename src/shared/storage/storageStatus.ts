@@ -25,5 +25,5 @@ export const useStorageStatusStore = create<StorageStatusState>()((set) => ({
 export const useHydrationStatus = (key: string): HydrationStatus =>
   useStorageStatusStore((state) => state.hydration[key] ?? 'pending');
 
-export const useHasWriteFailed = (key: string): boolean =>
-  useStorageStatusStore((state) => state.writeFailed[key] ?? false);
+export const useHasWriteFailed = (keys: readonly string[]): boolean =>
+  useStorageStatusStore((state) => keys.some((key) => state.writeFailed[key]));

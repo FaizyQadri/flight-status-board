@@ -16,6 +16,7 @@ import { useSeatSelectionStore } from '@/features/seat-map/store/seatSelectionSt
 import { buildSeatMap } from '@/features/seat-map/utils/buildSeatMap';
 import { useWatchlistStore } from '@/features/watchlist/store/watchlistStore';
 import { AUTO_REFRESH_INTERVAL_MS } from '@/shared/config/constants';
+import { useStorageStatusStore } from '@/shared/storage/storageStatus';
 import { darkColors, lightColors } from '@/shared/theme/colors';
 
 import { createFlight } from '../helpers/createFlight';
@@ -55,6 +56,7 @@ describe('app', () => {
     useWatchlistStore.setState({ watchedIds: [] });
     useSeatSelectionStore.setState({ seatIdByFlight: {} });
     usePreferencesStore.setState({ preferences: DEFAULT_PREFERENCES });
+    useStorageStatusStore.setState({ writeFailed: {} });
   });
 
   afterEach(() => {
@@ -208,6 +210,40 @@ describe('app', () => {
     await openApp('/flight/FZ101');
     await user.press(screen.getByTestId(`seat-${taken?.id}`));
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeOnTheScreen();
+  });
+
+  it.each(['cancelled', 'landed'] as const)('closes seat selection when %s', async (status) => {
+    useFlightsStore.setState({ flights: [{ ...colombo, status }] });
+    mockFetch.mockResolvedValue([{ ...colombo, status }]);
+    await openApp('/flight/FZ101');
+
+    expect(screen.getByText('Seat selection is closed')).toBeOnTheScreen();
+    expect(screen.queryByText('Choose your seat')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Not chosen')).not.toBeOnTheScreen();
+  });
+
+  it('closes an open seat choice when the flight is cancelled', async () => {
+    const seat = buildSeatMap('FZ101').find(({ isOccupied }) => !isOccupied);
+    await openApp('/flight/FZ101');
+    await user.press(screen.getByTestId(`seat-${seat?.id}`));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeOnTheScreen();
+
+    mockFetch.mockResolvedValue([{ ...colombo, status: 'cancelled' }]);
+    await loadFlights();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeOnTheScreen();
+    expect(screen.getByText('Seat selection is closed')).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['/flight/FZ101', 'Add to My Flights'],
+    ['/', 'Add FZ101 to My Flights'],
+  ])('reports on %s when My Flights cannot be saved', async (url, name) => {
+    await openApp(url);
+    await act(async () => undefined);
+    jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('disk full'));
+
+    await user.press(screen.getByRole('button', { name }));
+    expect(await screen.findByText(/could not be saved on this device/)).toBeOnTheScreen();
   });
 
   it('filters by status and shows how many flights match', async () => {
