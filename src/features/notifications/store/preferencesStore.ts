@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
-import { persistStorage, reportHydration } from '@/shared/storage/persistStorage';
+import { createPersistOptions } from '@/shared/storage/createPersistOptions';
 import { STORAGE_KEYS } from '@/shared/storage/storageKeys';
 
 import {
@@ -64,14 +64,11 @@ export const createPreferencesStore = () =>
           setReminderLead: (reminderLeadMinutes) => update({ reminderLeadMinutes }),
         };
       },
-      {
-        name: STORAGE_KEYS.notificationPreferences,
-        version: 1,
-        storage: createJSONStorage<PersistedPreferences>(() => persistStorage),
-        partialize: ({ preferences }) => ({ preferences }),
-        merge: (persisted, current) => ({ ...current, preferences: readPreferences(persisted) }),
-        onRehydrateStorage: reportHydration(STORAGE_KEYS.notificationPreferences),
-      },
+      createPersistOptions({
+        key: STORAGE_KEYS.notificationPreferences,
+        select: ({ preferences }) => ({ preferences }),
+        restore: (persisted) => ({ preferences: readPreferences(persisted) }),
+      }),
     ),
   );
 

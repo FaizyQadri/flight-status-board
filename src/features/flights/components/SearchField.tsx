@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { Icon } from '@/shared/components/Icon';
-import { MIN_TOUCH_SIZE, radius, spacing } from '@/shared/theme/tokens';
+import { IconButton } from '@/shared/components/IconButton';
+import { radius, spacing } from '@/shared/theme/tokens';
 import { useTheme } from '@/shared/theme/useTheme';
 
 interface SearchFieldProps {
@@ -32,14 +33,12 @@ export function SearchField({ value, placeholder, onChange }: SearchFieldProps) 
         style={[styles.input, { color: theme.text }]}
       />
       {value.length > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Clear search"
+        <IconButton
+          icon="clear"
+          label="Clear search"
+          color={theme.textMuted}
           onPress={() => onChange('')}
-          style={styles.clear}
-        >
-          <Icon name="clear" color={theme.textMuted} />
-        </Pressable>
+        />
       )}
     </View>
   );
@@ -60,11 +59,5 @@ const styles = StyleSheet.create({
     height: '100%',
     fontSize: 16,
     ...Platform.select({ web: { outlineStyle: 'none' as 'solid' } }),
-  },
-  clear: {
-    width: MIN_TOUCH_SIZE,
-    height: MIN_TOUCH_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

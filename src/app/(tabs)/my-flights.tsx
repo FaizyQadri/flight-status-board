@@ -10,18 +10,17 @@ import { selectFlightsView, useFlightsStore } from '@/features/flights/store/fli
 import { sortForBoard } from '@/features/flights/utils/boardFlights';
 import { UnavailableFlights } from '@/features/watchlist/components/UnavailableFlights';
 import { useWatchlistStore } from '@/features/watchlist/store/watchlistStore';
-import { Notice } from '@/shared/components/Notice';
-import { ScreenHeader } from '@/shared/components/ScreenHeader';
+import { SaveFailedNotice } from '@/shared/components/SaveFailedNotice';
+import { Screen } from '@/shared/components/Screen';
 import { StateView } from '@/shared/components/StateView';
 import { MAX_CONTENT_WIDTH } from '@/shared/config/constants';
 import { STORAGE_KEYS } from '@/shared/storage/storageKeys';
-import { useHasWriteFailed, useHydrationStatus } from '@/shared/storage/storageStatus';
+import { useHydrationStatus } from '@/shared/storage/storageStatus';
 import { spacing } from '@/shared/theme/tokens';
 
 export default function MyFlightsScreen() {
   const watchedIds = useWatchlistStore((state) => state.watchedIds);
   const hydration = useHydrationStatus(STORAGE_KEYS.watchlist);
-  const hasWriteFailed = useHasWriteFailed(STORAGE_KEYS.watchlist);
   const view = useFlightsStore(selectFlightsView);
   const flights = useFlightsStore((state) => state.flights);
   const lastUpdated = useFlightsStore((state) => state.lastUpdated);
@@ -79,25 +78,21 @@ export default function MyFlightsScreen() {
   };
 
   return (
-    <View style={styles.screen}>
-      <ScreenHeader
-        title="My Flights"
-        subtitle={count === 1 ? '1 flight saved' : `${count} flights saved`}
-        trailing={<RefreshButton />}
-      />
+    <Screen
+      title="My Flights"
+      subtitle={count === 1 ? '1 flight saved' : `${count} flights saved`}
+      trailing={<RefreshButton />}
+    >
       <View style={styles.notices}>
-        {hasWriteFailed && (
-          <Notice icon="error" message="Your latest change could not be saved on this device." />
-        )}
+        <SaveFailedNotice storageKey={STORAGE_KEYS.watchlist} />
         {!isEmpty && <StaleNotice />}
       </View>
       {renderContent()}
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   notices: {
     width: '100%',
     maxWidth: MAX_CONTENT_WIDTH,

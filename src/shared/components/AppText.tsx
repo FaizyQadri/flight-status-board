@@ -1,9 +1,9 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { monospace } from '@/shared/theme/tokens';
 import { useTheme } from '@/shared/theme/useTheme';
 
-type Variant = 'title' | 'heading' | 'body' | 'label' | 'caption' | 'code' | 'mono';
+type Variant =
+  'title' | 'heading' | 'body' | 'label' | 'caption' | 'code' | 'number' | 'numberLarge';
 
 interface AppTextProps extends TextProps {
   variant?: Variant;
@@ -22,5 +22,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '600' },
   caption: { fontSize: 13 },
   code: { fontSize: 26, fontWeight: '800', letterSpacing: 0.5 },
-  mono: { fontSize: 15, fontWeight: '700', fontFamily: monospace },
+  number: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  numberLarge: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });

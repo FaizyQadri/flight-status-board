@@ -8,7 +8,7 @@ import { useTheme } from '@/shared/theme/useTheme';
 
 import { AppText } from './AppText';
 
-interface ScreenHeaderProps {
+export interface ScreenHeaderProps {
   title: string;
   subtitle: string;
   leading?: ReactNode;
@@ -23,7 +23,12 @@ export function ScreenHeader({ title, subtitle, leading, trailing }: ScreenHeade
       <View style={styles.content}>
         {leading}
         <View style={styles.titles}>
-          <AppText variant="title" color={theme.onHeader} accessibilityRole="header">
+          <AppText
+            variant="title"
+            maxFontSizeMultiplier={1.5}
+            color={theme.onHeader}
+            accessibilityRole="header"
+          >
             {title}
           </AppText>
           <AppText variant="caption" color={theme.onHeaderMuted}>

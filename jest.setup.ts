@@ -6,7 +6,7 @@ jest.mock('expo-network', () => ({
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true })),
 }));
 
-jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
+jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 6 },

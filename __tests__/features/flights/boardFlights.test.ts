@@ -1,8 +1,4 @@
-import {
-  matchesQuery,
-  selectBoardFlights,
-  sortForBoard,
-} from '@/features/flights/utils/boardFlights';
+import { matchesQuery, selectBoard, sortForBoard } from '@/features/flights/utils/boardFlights';
 
 import { createFlight } from '../../helpers/createFlight';
 
@@ -30,20 +26,32 @@ describe('matchesQuery', () => {
   );
 });
 
-describe('selectBoardFlights', () => {
+describe('selectBoard', () => {
   const base = { query: '', status: 'all', now: NOW } as const;
 
   it('splits departures and arrivals', () => {
-    const departures = selectBoardFlights(flights, { ...base, direction: 'departures' });
-    const arrivals = selectBoardFlights(flights, { ...base, direction: 'arrivals' });
-    expect(departures).toEqual([colombo, male]);
-    expect(arrivals).toEqual([fromKarachi]);
+    const departures = selectBoard(flights, { ...base, direction: 'departures' });
+    const arrivals = selectBoard(flights, { ...base, direction: 'arrivals' });
+    expect(departures.flights).toEqual([colombo, male]);
+    expect(arrivals.flights).toEqual([fromKarachi]);
   });
 
   it('combines the status filter with the search', () => {
     const query = { ...base, direction: 'departures', status: 'delayed' } as const;
-    expect(selectBoardFlights(flights, query)).toEqual([male]);
-    expect(selectBoardFlights(flights, { ...query, query: 'colombo' })).toEqual([]);
+    expect(selectBoard(flights, query).flights).toEqual([male]);
+    expect(selectBoard(flights, { ...query, query: 'colombo' }).flights).toEqual([]);
+  });
+
+  it('counts every status in the search results, whatever filter is active', () => {
+    const board = selectBoard(flights, { ...base, direction: 'departures', status: 'delayed' });
+    expect(board.counts).toEqual({
+      all: 2,
+      on_time: 1,
+      delayed: 1,
+      cancelled: 0,
+      boarding: 0,
+      landed: 0,
+    });
   });
 });
 

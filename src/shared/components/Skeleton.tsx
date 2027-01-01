@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Animated, Platform, type DimensionValue } from 'react-native';
+import type { DimensionValue } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
+import { pulseAnimation } from '@/shared/theme/motion';
 import { radius } from '@/shared/theme/tokens';
 import { useTheme } from '@/shared/theme/useTheme';
 
@@ -11,23 +12,13 @@ interface SkeletonProps {
 
 export function Skeleton({ width, height }: SkeletonProps) {
   const { surfaceMuted } = useTheme();
-  const [opacity] = useState(() => new Animated.Value(1));
-
-  useEffect(() => {
-    const useNativeDriver = Platform.OS !== 'web';
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.4, duration: 700, useNativeDriver }),
-        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver }),
-      ]),
-    );
-    pulse.start();
-    return () => pulse.stop();
-  }, [opacity]);
-
+  const isMotionReduced = useReducedMotion();
   return (
     <Animated.View
-      style={{ width, height, opacity, backgroundColor: surfaceMuted, borderRadius: radius.sm }}
+      style={[
+        { width, height, backgroundColor: surfaceMuted, borderRadius: radius.sm },
+        !isMotionReduced && pulseAnimation,
+      ]}
     />
   );
 }

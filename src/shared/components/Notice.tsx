@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { radius, spacing } from '@/shared/theme/tokens';
 import { useTheme } from '@/shared/theme/useTheme';
@@ -14,7 +15,8 @@ interface NoticeProps {
 export function Notice({ icon, message }: NoticeProps) {
   const { warning } = useTheme();
   return (
-    <View
+    <Animated.View
+      entering={FadeIn}
       accessibilityRole="alert"
       style={[styles.container, { backgroundColor: warning.background }]}
     >
@@ -22,7 +24,7 @@ export function Notice({ icon, message }: NoticeProps) {
       <AppText variant="caption" color={warning.foreground} style={styles.message}>
         {message}
       </AppText>
-    </View>
+    </Animated.View>
   );
 }
 

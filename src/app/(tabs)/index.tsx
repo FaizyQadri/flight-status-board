@@ -10,11 +10,12 @@ import { StatusFilterBar } from '@/features/flights/components/StatusFilterBar';
 import { useLastUpdatedLabel } from '@/features/flights/hooks/useLastUpdatedLabel';
 import { selectFlightsView, useFlightsStore } from '@/features/flights/store/flightsStore';
 import type { BoardDirection, StatusFilter } from '@/features/flights/types';
-import { selectBoardFlights } from '@/features/flights/utils/boardFlights';
-import { ScreenHeader } from '@/shared/components/ScreenHeader';
+import { selectBoard } from '@/features/flights/utils/boardFlights';
+import { Screen } from '@/shared/components/Screen';
 import { SegmentedControl } from '@/shared/components/SegmentedControl';
 import { StateView } from '@/shared/components/StateView';
 import { MAX_CONTENT_WIDTH } from '@/shared/config/constants';
+import { useIsWideLayout } from '@/shared/hooks/useIsWideLayout';
 import { spacing } from '@/shared/theme/tokens';
 
 const DIRECTIONS = [
@@ -38,9 +39,11 @@ export default function BoardScreen() {
   const lastUpdated = useFlightsStore((state) => state.lastUpdated);
   const updatedLabel = useLastUpdatedLabel();
 
-  const boardFlights = useMemo(
+  const isWide = useIsWideLayout();
+
+  const board = useMemo(
     () =>
-      selectBoardFlights(flights, {
+      selectBoard(flights, {
         direction,
         status,
         query: deferredQuery,
@@ -65,45 +68,57 @@ export default function BoardScreen() {
     />
   ) : (
     <StateView
-      icon="board"
+      icon="plane"
       title={`No ${direction} right now`}
       message="New flights will appear here as soon as they are scheduled."
     />
   );
 
   return (
-    <View style={styles.screen}>
-      <ScreenHeader
-        title="Dubai (DXB)"
-        subtitle={`${updatedLabel} · Dubai local time`}
-        trailing={<RefreshButton />}
-      />
+    <Screen
+      title="Dubai (DXB)"
+      subtitle={`${updatedLabel} · Dubai local time`}
+      trailing={<RefreshButton />}
+    >
       <View style={styles.controls}>
-        <SegmentedControl
-          label="Flight direction"
-          options={DIRECTIONS}
-          value={direction}
-          onChange={setDirection}
+        <View style={[styles.search, isWide && styles.searchWide]}>
+          <View style={isWide && styles.column}>
+            <SegmentedControl
+              label="Flight direction"
+              options={DIRECTIONS}
+              value={direction}
+              onChange={setDirection}
+            />
+          </View>
+          <View style={isWide && styles.column}>
+            <SearchField
+              value={query}
+              placeholder={SEARCH_PLACEHOLDERS[direction]}
+              onChange={setQuery}
+            />
+          </View>
+        </View>
+        <StatusFilterBar
+          value={status}
+          counts={view === 'ready' ? board.counts : undefined}
+          onChange={setStatus}
         />
-        <SearchField
-          value={query}
-          placeholder={SEARCH_PLACEHOLDERS[direction]}
-          onChange={setQuery}
-        />
-        <StatusFilterBar value={status} onChange={setStatus} />
         <StaleNotice />
       </View>
       {view === 'error' ? (
         <FlightsErrorState />
       ) : (
-        <FlightList flights={boardFlights} isLoading={view === 'loading'} emptyState={emptyState} />
+        <FlightList
+          flights={board.flights}
+          isLoading={view === 'loading'}
+          emptyState={emptyState}
+        />
       )}
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   controls: {
     width: '100%',
     maxWidth: MAX_CONTENT_WIDTH,
@@ -112,4 +127,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
   },
+  search: { gap: spacing.md },
+  searchWide: { flexDirection: 'row' },
+  column: { flex: 1 },
 });

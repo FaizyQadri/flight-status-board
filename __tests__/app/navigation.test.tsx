@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { renderRouter } from 'expo-router/testing-library';
-import { Dimensions } from 'react-native';
+import * as ReactNative from 'react-native';
 
 import { fetchFlights } from '@/features/flights/api/fetchFlights';
 import { FlightsApiError } from '@/features/flights/api/flightsApiError';
@@ -12,9 +12,11 @@ import {
   DEFAULT_PREFERENCES,
   usePreferencesStore,
 } from '@/features/notifications/store/preferencesStore';
+import { useSeatSelectionStore } from '@/features/seat-map/store/seatSelectionStore';
 import { buildSeatMap } from '@/features/seat-map/utils/buildSeatMap';
 import { useWatchlistStore } from '@/features/watchlist/store/watchlistStore';
 import { AUTO_REFRESH_INTERVAL_MS } from '@/shared/config/constants';
+import { darkColors, lightColors } from '@/shared/theme/colors';
 
 import { createFlight } from '../helpers/createFlight';
 
@@ -33,7 +35,7 @@ const openApp = async (initialUrl = '/') => {
 
 const setWindowWidth = (width: number) => {
   const size = { width, height: 1024, scale: 2, fontScale: 1 };
-  Dimensions.set({ window: size, screen: size });
+  ReactNative.Dimensions.set({ window: size, screen: size });
 };
 
 const loadFlights = () => act(() => useFlightsStore.getState().refresh());
@@ -51,10 +53,12 @@ describe('app', () => {
       isRefreshing: false,
     });
     useWatchlistStore.setState({ watchedIds: [] });
+    useSeatSelectionStore.setState({ seatIdByFlight: {} });
     usePreferencesStore.setState({ preferences: DEFAULT_PREFERENCES });
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     jest.clearAllTimers();
     jest.useRealTimers();
   });
@@ -66,8 +70,10 @@ describe('app', () => {
 
     await openApp();
     expect(screen.getByTestId('flight-list-loading')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Filter: All' })).toBeOnTheScreen();
 
     await act(async () => respond([colombo, arrival]));
+    expect(screen.getByRole('button', { name: 'Filter: All, 1 flight' })).toBeOnTheScreen();
     expect(screen.getByText('FZ101')).toBeOnTheScreen();
     expect(screen.queryByText('FZ112')).not.toBeOnTheScreen();
   });
@@ -153,8 +159,8 @@ describe('app', () => {
     async (url) => {
       await openApp(url);
       expect(screen.getByText('Bandaranaike International', { exact: false })).toBeOnTheScreen();
-      expect(screen.getByText('Seat map')).toBeOnTheScreen();
-      expect(screen.getByText('Terminal 3')).toBeOnTheScreen();
+      expect(screen.getByText('Choose your seat')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'View Terminal 3 on the map' })).toBeOnTheScreen();
     },
   );
 
@@ -163,11 +169,62 @@ describe('app', () => {
     expect(screen.getByText('Flight not found')).toBeOnTheScreen();
   });
 
-  it('selects an available seat on the seat map', async () => {
-    const seat = buildSeatMap('FZ101').find(({ isOccupied }) => !isOccupied);
+  it('saves, changes and removes a seat', async () => {
+    const [first, second] = buildSeatMap('FZ101').filter(({ isOccupied }) => !isOccupied);
     await openApp('/flight/FZ101');
-    await user.press(screen.getByTestId(`seat-${seat?.id}`));
-    expect(screen.getByText(`Seat ${seat?.id}`, { exact: false })).toBeOnTheScreen();
+    expect(screen.getByText('Not chosen')).toBeOnTheScreen();
+
+    await user.press(screen.getByTestId(`seat-${first?.id}`));
+    expect(screen.getByText(`Seat ${first?.id}`)).toBeOnTheScreen();
+    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({});
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({ FZ101: first?.id });
+    expect(screen.queryByText('Not chosen')).not.toBeOnTheScreen();
+
+    await user.press(screen.getByTestId(`seat-${second?.id}`));
+    expect(screen.getByText(`Change ${first?.id} to ${second?.id}`)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({ FZ101: second?.id });
+
+    await user.press(screen.getByTestId(`seat-${second?.id}`));
+    await user.press(screen.getByRole('button', { name: 'Remove' }));
+    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({});
+    expect(screen.getByText('Not chosen')).toBeOnTheScreen();
+  });
+
+  it('keeps the saved seat when a new choice is cancelled', async () => {
+    const [saved, other] = buildSeatMap('FZ101').filter(({ isOccupied }) => !isOccupied);
+    useSeatSelectionStore.setState({ seatIdByFlight: { FZ101: saved?.id ?? '' } });
+    await openApp('/flight/FZ101');
+
+    await user.press(screen.getByTestId(`seat-${other?.id}`));
+    await user.press(screen.getByRole('button', { name: 'Cancel selection' }));
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeOnTheScreen();
+    expect(useSeatSelectionStore.getState().seatIdByFlight).toEqual({ FZ101: saved?.id });
+  });
+
+  it('does not offer occupied seats', async () => {
+    const taken = buildSeatMap('FZ101').find(({ isOccupied }) => isOccupied);
+    await openApp('/flight/FZ101');
+    await user.press(screen.getByTestId(`seat-${taken?.id}`));
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeOnTheScreen();
+  });
+
+  it('filters by status and shows how many flights match', async () => {
+    await openApp();
+    expect(screen.getByRole('button', { name: 'Filter: All, 2 flights' })).toBeSelected();
+    await user.press(screen.getByRole('button', { name: 'Filter: Delayed, 1 flight' }));
+    expect(screen.getByText('FZ111')).toBeOnTheScreen();
+    expect(screen.queryByText('FZ101')).not.toBeOnTheScreen();
+  });
+
+  it.each([
+    ['light', lightColors],
+    ['dark', darkColors],
+  ] as const)('follows the %s theme of the device', async (scheme, colors) => {
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(scheme);
+    await openApp();
+    expect(screen.getByText('FZ101')).toHaveStyle({ color: colors.text });
   });
 
   it('opens the airport map on the requested terminal', async () => {

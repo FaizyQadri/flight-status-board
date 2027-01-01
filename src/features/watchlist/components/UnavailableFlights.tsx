@@ -19,7 +19,7 @@ export function UnavailableFlights({ flightIds }: { flightIds: readonly string[]
       {flightIds.map((flightId) => (
         <View key={flightId} style={styles.row}>
           <View style={styles.text}>
-            <AppText variant="mono">{flightId}</AppText>
+            <AppText variant="number">{flightId}</AppText>
             <AppText variant="caption" color={textMuted}>
               No live status available
             </AppText>

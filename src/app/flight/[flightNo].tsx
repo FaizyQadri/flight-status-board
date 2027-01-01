@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { getTerminalForGate } from '@/features/airport-map/utils/terminals';
 import { FlightCardSkeleton } from '@/features/flights/components/FlightCardSkeleton';
@@ -9,14 +9,17 @@ import { RefreshButton } from '@/features/flights/components/RefreshButton';
 import { StaleNotice } from '@/features/flights/components/StaleNotice';
 import { useLastUpdatedLabel } from '@/features/flights/hooks/useLastUpdatedLabel';
 import { selectFlightsView, useFlightsStore } from '@/features/flights/store/flightsStore';
+import { SeatActionBar } from '@/features/seat-map/components/SeatActionBar';
 import { SeatMap } from '@/features/seat-map/components/SeatMap';
+import { useSeatSelection } from '@/features/seat-map/hooks/useSeatSelection';
 import { useIsWatched, useWatchlistStore } from '@/features/watchlist/store/watchlistStore';
 import { Button } from '@/shared/components/Button';
 import { HeaderButton } from '@/shared/components/HeaderButton';
-import { ScreenHeader } from '@/shared/components/ScreenHeader';
+import { SaveFailedNotice } from '@/shared/components/SaveFailedNotice';
+import { Screen } from '@/shared/components/Screen';
 import { StateView } from '@/shared/components/StateView';
-import { MAX_CONTENT_WIDTH } from '@/shared/config/constants';
 import { useIsWideLayout } from '@/shared/hooks/useIsWideLayout';
+import { STORAGE_KEYS } from '@/shared/storage/storageKeys';
 import { spacing } from '@/shared/theme/tokens';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -31,6 +34,7 @@ export default function FlightDetailScreen() {
   const flight = useFlightsStore((state) => state.flights.find(({ id }) => id === flightNo));
   const isWatched = useIsWatched(flightNo);
   const toggle = useWatchlistStore((state) => state.toggle);
+  const selection = useSeatSelection(flightNo);
 
   const renderContent = () => {
     if (view === 'loading') return <FlightCardSkeleton />;
@@ -51,10 +55,15 @@ export default function FlightDetailScreen() {
     return (
       <View style={[styles.columns, isWide && styles.columnsWide]}>
         <View style={[styles.column, isWide && styles.columnWide]}>
-          <FlightSummary flight={flight} terminalName={terminal?.name} />
+          <FlightSummary
+            flight={flight}
+            terminalName={terminal?.name}
+            seatId={selection.savedSeat?.id}
+          />
           <Button
             label={isWatched ? 'Remove from My Flights' : 'Add to My Flights'}
-            icon={isWatched ? 'starFilled' : 'star'}
+            icon="star"
+            isIconFilled={isWatched}
             variant={isWatched ? 'secondary' : 'primary'}
             onPress={() => toggle(flight.id)}
           />
@@ -70,37 +79,29 @@ export default function FlightDetailScreen() {
           )}
         </View>
         <View style={[styles.column, isWide && styles.columnWide]}>
-          <SeatMap key={flight.id} flightId={flight.id} />
+          <SeatMap selection={selection} />
         </View>
       </View>
     );
   };
 
   return (
-    <View style={styles.screen}>
-      <ScreenHeader
-        title={flightNo}
-        subtitle={updatedLabel}
-        leading={<HeaderButton icon="back" label="Go back" onPress={goBack} />}
-        trailing={<RefreshButton />}
-      />
-      <ScrollView contentContainerStyle={styles.content}>
-        <StaleNotice />
-        {renderContent()}
-      </ScrollView>
-    </View>
+    <Screen
+      title={flightNo}
+      subtitle={updatedLabel}
+      leading={<HeaderButton icon="back" label="Go back" onPress={goBack} />}
+      trailing={<RefreshButton />}
+      footer={flight && <SeatActionBar selection={selection} />}
+      isScrollable
+    >
+      <StaleNotice />
+      <SaveFailedNotice storageKey={STORAGE_KEYS.seatSelection} />
+      {renderContent()}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: {
-    width: '100%',
-    maxWidth: MAX_CONTENT_WIDTH,
-    alignSelf: 'center',
-    gap: spacing.lg,
-    padding: spacing.lg,
-  },
   columns: { gap: spacing.lg },
   columnsWide: { flexDirection: 'row', alignItems: 'flex-start' },
   column: { gap: spacing.lg },

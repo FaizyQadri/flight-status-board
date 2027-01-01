@@ -10,12 +10,14 @@ export interface ThemeColors {
   surface: string;
   surfaceMuted: string;
   border: string;
+  shadow: string;
   text: string;
   textMuted: string;
   primary: string;
   onPrimary: string;
   primaryMuted: string;
   header: string;
+  headerButton: string;
   onHeader: string;
   onHeaderMuted: string;
   star: string;
@@ -28,12 +30,14 @@ export const lightColors: ThemeColors = {
   surface: '#FFFFFF',
   surfaceMuted: '#E8EEF5',
   border: '#D8E0EA',
+  shadow: 'rgba(15, 30, 46, 0.06)',
   text: '#0F1E2E',
   textMuted: '#55657A',
   primary: '#1B5FA7',
   onPrimary: '#FFFFFF',
   primaryMuted: '#DCE9F7',
   header: '#0B2A4A',
+  headerButton: 'rgba(255, 255, 255, 0.12)',
   onHeader: '#FFFFFF',
   onHeaderMuted: '#A9C1DB',
   star: '#B45F06',
@@ -52,12 +56,14 @@ export const darkColors: ThemeColors = {
   surface: '#132233',
   surfaceMuted: '#1D3044',
   border: '#26394E',
+  shadow: 'rgba(0, 0, 0, 0)',
   text: '#F1F5FA',
   textMuted: '#9DB0C5',
   primary: '#6CB0F5',
   onPrimary: '#071725',
   primaryMuted: '#1B3A59',
   header: '#0B2A4A',
+  headerButton: 'rgba(255, 255, 255, 0.12)',
   onHeader: '#FFFFFF',
   onHeaderMuted: '#A9C1DB',
   star: '#FFC24B',

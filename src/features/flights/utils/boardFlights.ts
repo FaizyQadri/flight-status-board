@@ -2,7 +2,7 @@ import { HOME_AIRPORT } from '@/shared/config/constants';
 import { HOUR_MS } from '@/shared/utils/time';
 
 import { findAirport } from '../data/airports';
-import type { BoardDirection, Flight, StatusFilter } from '../types';
+import { FLIGHT_STATUSES, type BoardDirection, type Flight, type StatusFilter } from '../types';
 
 export const getDirection = (flight: Flight): BoardDirection =>
   flight.destination === HOME_AIRPORT ? 'arrivals' : 'departures';
@@ -55,16 +55,27 @@ interface BoardQuery {
   now: number;
 }
 
-export const selectBoardFlights = (
+interface Board {
+  flights: Flight[];
+  counts: Record<StatusFilter, number>;
+}
+
+const countByStatus = (flights: readonly Flight[]): Record<StatusFilter, number> => {
+  const counts = { all: flights.length } as Record<StatusFilter, number>;
+  for (const status of FLIGHT_STATUSES) {
+    counts[status] = flights.filter((flight) => flight.status === status).length;
+  }
+  return counts;
+};
+
+export const selectBoard = (
   flights: readonly Flight[],
   { direction, query, status, now }: BoardQuery,
-): Flight[] =>
-  sortForBoard(
-    flights.filter(
-      (flight) =>
-        getDirection(flight) === direction &&
-        (status === 'all' || flight.status === status) &&
-        matchesQuery(flight, query),
-    ),
-    now,
+): Board => {
+  const matching = flights.filter(
+    (flight) => getDirection(flight) === direction && matchesQuery(flight, query),
   );
+  const visible =
+    status === 'all' ? matching : matching.filter((flight) => flight.status === status);
+  return { flights: sortForBoard(visible, now), counts: countByStatus(matching) };
+};

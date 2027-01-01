@@ -1,8 +1,8 @@
 import { useLocalSearchParams, router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { FlightsErrorState } from '@/features/flights/components/FlightsErrorState';
-import { FlightStatusBadge } from '@/features/flights/components/FlightStatusBadge';
+import { FlightRow } from '@/features/flights/components/FlightRow';
 import { RefreshButton } from '@/features/flights/components/RefreshButton';
 import { StaleNotice } from '@/features/flights/components/StaleNotice';
 import { selectFlightsView, useFlightsStore } from '@/features/flights/store/flightsStore';
@@ -12,13 +12,10 @@ import { TERMINALS, type TerminalId } from '@/features/airport-map/data/terminal
 import { getActiveTerminalFlights, isTerminalId } from '@/features/airport-map/utils/terminals';
 import { AppText } from '@/shared/components/AppText';
 import { Card } from '@/shared/components/Card';
-import { ScreenHeader } from '@/shared/components/ScreenHeader';
+import { Screen } from '@/shared/components/Screen';
 import { SegmentedControl } from '@/shared/components/SegmentedControl';
 import { Skeleton } from '@/shared/components/Skeleton';
-import { MAX_CONTENT_WIDTH } from '@/shared/config/constants';
-import { MIN_TOUCH_SIZE, spacing } from '@/shared/theme/tokens';
 import { useTheme } from '@/shared/theme/useTheme';
-import { formatAirportTime } from '@/shared/utils/time';
 
 const TERMINAL_OPTIONS = TERMINALS.map(({ id, name }) => ({ value: id, label: name }));
 const VISIBLE_FLIGHTS = 6;
@@ -44,74 +41,38 @@ export default function AirportScreen() {
     if (terminalFlights.length === 0) {
       return <AppText color={theme.textMuted}>No active flights at this terminal.</AppText>;
     }
-    return terminalFlights.slice(0, VISIBLE_FLIGHTS).map((flight) => (
-      <Pressable
-        key={flight.id}
-        accessibilityRole="link"
-        onPress={() =>
-          router.push({ pathname: '/flight/[flightNo]', params: { flightNo: flight.id } })
-        }
-        style={styles.flight}
-      >
-        <AppText variant="mono">{formatAirportTime(flight.scheduledTime)}</AppText>
-        <View style={styles.flightText}>
-          <AppText variant="label">{flight.id}</AppText>
-          <AppText variant="caption" color={theme.textMuted}>
-            {`${flight.origin} to ${flight.destination} · Gate ${flight.gate}`}
-          </AppText>
-        </View>
-        <FlightStatusBadge status={flight.status} />
-      </Pressable>
-    ));
+    return terminalFlights
+      .slice(0, VISIBLE_FLIGHTS)
+      .map((flight) => <FlightRow key={flight.id} flight={flight} />);
   };
 
   return (
-    <View style={styles.screen}>
-      <ScreenHeader
-        title="Airport map"
-        subtitle="Dubai International, not to scale"
-        trailing={<RefreshButton />}
+    <Screen
+      title="Airport map"
+      subtitle="Dubai International, not to scale"
+      trailing={<RefreshButton />}
+      isScrollable
+    >
+      <StaleNotice />
+      <AirportMap selectedId={selectedId} onSelect={selectTerminal} />
+      <SegmentedControl
+        label="Terminal"
+        options={TERMINAL_OPTIONS}
+        value={selectedId}
+        onChange={selectTerminal}
       />
-      <ScrollView contentContainerStyle={styles.content}>
-        <StaleNotice />
-        <AirportMap selectedId={selectedId} onSelect={selectTerminal} />
-        <SegmentedControl
-          label="Terminal"
-          options={TERMINAL_OPTIONS}
-          value={selectedId}
-          onChange={selectTerminal}
-        />
-        <Card>
-          <View>
-            <AppText variant="heading" accessibilityRole="header">
-              Next flights
-            </AppText>
-            <AppText variant="caption" color={theme.textMuted}>
-              {`Gates ${concourses}`}
-              {view === 'ready' && ` · ${terminalFlights.length} active`}
-            </AppText>
-          </View>
-          {renderFlights()}
-        </Card>
-      </ScrollView>
-    </View>
+      <Card>
+        <View>
+          <AppText variant="heading" accessibilityRole="header">
+            Next flights
+          </AppText>
+          <AppText variant="caption" color={theme.textMuted}>
+            {`Gates ${concourses}`}
+            {view === 'ready' && ` · ${terminalFlights.length} active`}
+          </AppText>
+        </View>
+        {renderFlights()}
+      </Card>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: {
-    width: '100%',
-    maxWidth: MAX_CONTENT_WIDTH,
-    alignSelf: 'center',
-    gap: spacing.lg,
-    padding: spacing.lg,
-  },
-  flight: {
-    minHeight: MIN_TOUCH_SIZE,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  flightText: { flex: 1 },
-});

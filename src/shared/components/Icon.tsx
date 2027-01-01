@@ -1,46 +1,46 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import ArrowLeft from 'lucide-react-native/icons/arrow-left';
+import Armchair from 'lucide-react-native/icons/armchair';
+import Bell from 'lucide-react-native/icons/bell';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import CircleX from 'lucide-react-native/icons/circle-x';
+import Info from 'lucide-react-native/icons/info';
+import Map from 'lucide-react-native/icons/map';
+import Plane from 'lucide-react-native/icons/plane';
+import RefreshCw from 'lucide-react-native/icons/refresh-cw';
+import Search from 'lucide-react-native/icons/search';
+import Star from 'lucide-react-native/icons/star';
+import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
+import WifiOff from 'lucide-react-native/icons/wifi-off';
+import X from 'lucide-react-native/icons/x';
 import type { ColorValue } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 const ICONS = {
-  board: { ios: 'airplane', android: 'flight', web: 'flight' },
-  star: { ios: 'star', android: 'star', web: 'star' },
-  map: { ios: 'map', android: 'map', web: 'map' },
-  bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
-  search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
-  clear: { ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' },
-  refresh: { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' },
-  offline: { ios: 'wifi.slash', android: 'wifi_off', web: 'wifi_off' },
-  error: { ios: 'exclamationmark.triangle', android: 'error', web: 'error' },
-  arrow: { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' },
-  back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
-} satisfies Record<string, SymbolViewProps['name']>;
+  back: ArrowLeft,
+  bell: Bell,
+  chevron: ChevronRight,
+  clear: CircleX,
+  close: X,
+  error: TriangleAlert,
+  info: Info,
+  map: Map,
+  offline: WifiOff,
+  plane: Plane,
+  refresh: RefreshCw,
+  search: Search,
+  seat: Armchair,
+  star: Star,
+};
 
-const FILLED_STAR_PATH =
-  'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z';
-
-export type IconName = keyof typeof ICONS | 'starFilled';
+export type IconName = keyof typeof ICONS;
 
 interface IconProps {
   name: IconName;
   color: ColorValue;
   size?: number;
+  isFilled?: boolean;
 }
 
-export function Icon({ name, color, size = 20 }: IconProps) {
-  if (name === 'starFilled') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 24 24">
-        <Path d={FILLED_STAR_PATH} fill={color} />
-      </Svg>
-    );
-  }
-  return (
-    <SymbolView
-      name={ICONS[name]}
-      size={size}
-      tintColor={color}
-      style={{ width: size, height: size }}
-    />
-  );
+export function Icon({ name, color, size = 20, isFilled = false }: IconProps) {
+  const Glyph = ICONS[name];
+  return <Glyph color={color as string} size={size} fill={isFilled ? (color as string) : 'none'} />;
 }

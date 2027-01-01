@@ -1,41 +1,50 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { MIN_TOUCH_SIZE, radius, spacing } from '@/shared/theme/tokens';
 import { useTheme } from '@/shared/theme/useTheme';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
+import { PressableScale } from './PressableScale';
+
+type ButtonVariant = 'primary' | 'secondary';
 
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: ButtonVariant;
   icon?: IconName;
+  isIconFilled?: boolean;
   disabled?: boolean;
 }
 
-export function Button({ label, onPress, variant = 'primary', icon, disabled }: ButtonProps) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  icon,
+  isIconFilled,
+  disabled,
+}: ButtonProps) {
   const theme = useTheme();
-  const isPrimary = variant === 'primary';
-  const color = isPrimary ? theme.onPrimary : theme.primary;
+  const { color, backgroundColor } = {
+    primary: { color: theme.onPrimary, backgroundColor: theme.primary },
+    secondary: { color: theme.primary, backgroundColor: theme.primaryMuted },
+  }[variant];
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: isPrimary ? theme.primary : theme.primaryMuted },
-        (pressed || disabled) && styles.dimmed,
-      ]}
+      style={[styles.button, { backgroundColor }, disabled && styles.dimmed]}
     >
-      {icon && <Icon name={icon} color={color} size={18} />}
+      {icon && <Icon name={icon} color={color} size={18} isFilled={isIconFilled} />}
       <AppText variant="label" color={color}>
         {label}
       </AppText>
-    </Pressable>
+    </PressableScale>
   );
 }
 

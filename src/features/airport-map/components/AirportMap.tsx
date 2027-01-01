@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
 
 import { useTheme } from '@/shared/theme/useTheme';
-import { getSvgPressProps, SVG_FONT_FAMILY } from '@/shared/utils/svg';
+import { getSvgOptionProps, SVG_FONT_FAMILY } from '@/shared/utils/svg';
 
 import { CONCOURSES, TERMINALS, type TerminalId } from '../data/terminals';
 
@@ -16,12 +16,7 @@ interface AirportMapProps {
 export function AirportMap({ selectedId, onSelect }: AirportMapProps) {
   const theme = useTheme();
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel="Schematic map of Dubai International with markers for terminals 1, 2 and 3"
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <Svg style={styles.drawing} viewBox="0 0 360 260">
         <Rect width={360} height={260} rx={16} fill={theme.surfaceMuted} />
 
@@ -43,7 +38,14 @@ export function AirportMap({ selectedId, onSelect }: AirportMapProps) {
         {CONCOURSES.map((concourse) => {
           const isSelected = concourse.terminalId === selectedId;
           return (
-            <G key={concourse.id} {...getSvgPressProps(() => onSelect(concourse.terminalId))}>
+            <G
+              key={concourse.id}
+              {...getSvgOptionProps({
+                label: `Concourse ${concourse.id}`,
+                isSelected,
+                onPress: () => onSelect(concourse.terminalId),
+              })}
+            >
               <Rect
                 x={concourse.x}
                 y={concourse.y}
@@ -69,10 +71,14 @@ export function AirportMap({ selectedId, onSelect }: AirportMapProps) {
           );
         })}
 
-        {TERMINALS.map(({ id, marker }) => {
+        {TERMINALS.map(({ id, name, marker }) => {
           const isSelected = id === selectedId;
           return (
-            <G key={id} testID={`terminal-marker-${id}`} {...getSvgPressProps(() => onSelect(id))}>
+            <G
+              key={id}
+              testID={`terminal-marker-${id}`}
+              {...getSvgOptionProps({ label: name, isSelected, onPress: () => onSelect(id) })}
+            >
               <Circle
                 cx={marker.x}
                 cy={marker.y}

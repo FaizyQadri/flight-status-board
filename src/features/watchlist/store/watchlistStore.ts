@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
-import { persistStorage, reportHydration } from '@/shared/storage/persistStorage';
+import { createPersistOptions } from '@/shared/storage/createPersistOptions';
 import { STORAGE_KEYS } from '@/shared/storage/storageKeys';
 
 export interface WatchlistState {
@@ -29,14 +29,11 @@ export const createWatchlistStore = () =>
               : [...state.watchedIds, flightId],
           })),
       }),
-      {
-        name: STORAGE_KEYS.watchlist,
-        version: 1,
-        storage: createJSONStorage<PersistedWatchlist>(() => persistStorage),
-        partialize: ({ watchedIds }) => ({ watchedIds }),
-        merge: (persisted, current) => ({ ...current, watchedIds: readWatchedIds(persisted) }),
-        onRehydrateStorage: reportHydration(STORAGE_KEYS.watchlist),
-      },
+      createPersistOptions({
+        key: STORAGE_KEYS.watchlist,
+        select: ({ watchedIds }) => ({ watchedIds }),
+        restore: (persisted) => ({ watchedIds: readWatchedIds(persisted) }),
+      }),
     ),
   );
 

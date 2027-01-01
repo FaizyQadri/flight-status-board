@@ -14,7 +14,7 @@ const createTabIcon = (name: IconName) =>
     return <Icon name={name} color={color} size={size} />;
   };
 
-const boardIcon = createTabIcon('board');
+const boardIcon = createTabIcon('plane');
 const watchlistIcon = createTabIcon('star');
 const mapIcon = createTabIcon('map');
 const alertsIcon = createTabIcon('bell');
