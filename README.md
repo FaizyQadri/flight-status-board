@@ -10,6 +10,10 @@ A flight tracker for Dubai International, built with Expo and TypeScript. One co
 | ------------------------------------------------ | ------------------------------------------ | ---------------------------------------------- |
 | ![Airport map](docs/screenshots/airport-map.png) | ![Seat map](docs/screenshots/seat-map.png) | ![Offline board](docs/screenshots/offline.png) |
 
+| Dark board                                     | Dark flight detail                                             | Dark seat map                                        |
+| ---------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| ![Dark board](docs/screenshots/board-dark.png) | ![Dark flight detail](docs/screenshots/flight-detail-dark.png) | ![Dark seat map](docs/screenshots/seat-map-dark.png) |
+
 **Web, two columns from 768px**
 
 ![Two-column board on web](docs/screenshots/web-board.jpg)
@@ -20,7 +24,7 @@ A flight tracker for Dubai International, built with Expo and TypeScript. One co
 
 - Departures and arrivals board with flight number, route, status, gate and scheduled time
 - Colour-coded badges for on time, delayed, cancelled, boarding and landed
-- Instant search by flight number, destination code, city or airport, plus status filters
+- Instant search by flight number, destination code, city or airport, plus status filters with live counts
 - My Flights watch list saved in AsyncStorage
 - Pull-to-refresh on iOS and Android, a refresh button everywhere, and auto-refresh every 30 seconds while the app is in the foreground
 - Skeleton loaders on the first fetch, with separate loading, empty and error states
@@ -29,10 +33,12 @@ A flight tracker for Dubai International, built with Expo and TypeScript. One co
 
 **Bonus**
 
-- SVG seat map with selectable seats
+- SVG seat map: every free seat shows its number, and a bar names the chosen seat before it is saved, changed or removed
 - SVG airport map with terminal markers and the next flights for each terminal
 - Offline support: the last known status is cached and clearly marked as possibly out of date
-- Light and dark themes that follow the device
+- Light and dark themes that follow the device, including while the app is open
+- Short animations for feedback, which respect the system Reduce Motion setting
+- Layouts that adapt to large text sizes
 
 ## Run it
 
@@ -98,7 +104,7 @@ npm run validate
 | Status badge shows the correct colour and label for all five statuses | [`FlightStatusBadge.test.tsx`](__tests__/features/flights/FlightStatusBadge.test.tsx) |
 | Watch list toggles, persists to AsyncStorage and rehydrates on reload | [`watchlistStore.test.ts`](__tests__/features/watchlist/watchlistStore.test.ts)       |
 
-The other suites cover search and sorting, response validation, request errors, caching, the status simulation, notification rules, both maps, and complete screen flows including the 768px breakpoint.
+The other suites cover search and sorting, response validation, request errors, caching, the status simulation, notification rules, both maps, saved seats, and complete screen flows including the 768px breakpoint.
 
 ## Project structure
 
@@ -110,7 +116,7 @@ src/
     watchlist/         Persisted watch list
     notifications/     Preferences, permission and alert rules
     airport-map/       Terminal map
-    seat-map/          Seat map
+    seat-map/          Seat map and saved seats
   shared/              Theme, storage, hooks and reusable components
 __tests__/             Tests, mirroring the source folders
 ```
@@ -119,11 +125,21 @@ __tests__/             Tests, mirroring the source folders
 
 ### State management: Zustand
 
-Flights, the watch list and notification preferences are read by several screens and by background logic outside React. Zustand lets each component subscribe only to the value it needs, so starring one flight does not re-render every card, which a single Context value would do. It also has built-in persistence and stores that can be tested without rendering. Search text, filters and the selected seat stay in local component state because no other screen needs them.
+Flights, the watch list, saved seats and notification preferences are read by several screens and by background logic outside React. Zustand lets each component subscribe only to the value it needs, so starring one flight does not re-render every card, which a single Context value would do. It also has built-in persistence and stores that can be tested without rendering. Search text, filters and a seat that is not saved yet stay in local component state because no other screen needs them.
 
 ### Component architecture
 
 Code is grouped by feature. Routes in `src/app` compose screens, features own their data and UI, and `shared` holds code with no flight logic of its own beyond the status colours. Business rules such as filtering, validation, status changes and alerts are pure functions, separate from the components. `FlightCard` is memoised and the board uses a virtualised `FlatList`.
+
+### Reusable components
+
+Screens are assembled from a small set of shared parts. `Screen` provides the header, scrolling, content width and footer. `AppText`, `Card`, `Button`, `IconButton`, `FilterChip` and `SegmentedControl` cover most of the remaining UI, and `PressableScale` gives everything that can be pressed the same feedback.
+
+Shared behaviour lives in hooks such as `useTheme` and `useSeatSelection`, not in higher-order components. Hooks keep props explicit and fully typed and add no wrapper layers. Persisted stores share one `createPersistOptions` helper, so validation and error reporting work the same way in each.
+
+### Theme, icons and motion
+
+Components read colours from `useTheme`, so both themes come from one typed palette. Icons are SVG, so they look the same on iOS, Android and web. Text uses each platform's own system font. Animations run on Reanimated, outside the JavaScript thread on iOS and Android.
 
 ### Persistence
 
@@ -131,6 +147,7 @@ Code is grouped by feature. Routes in `src/app` compose screens, features own th
 | ------------------------ | ----------------------------------------------------------------------- |
 | Watch list               | Restored; only flight numbers are stored, so status is never duplicated |
 | Notification preferences | Restored and merged with defaults                                       |
+| Saved seats              | Restored, one per flight                                                |
 | Last flight response     | Shown immediately with its time, then refreshed                         |
 
 Stored data is versioned and validated before use, so a corrupt entry cannot crash the app. A failed read does not overwrite what is on the device, and a failed write is reported to the user.
